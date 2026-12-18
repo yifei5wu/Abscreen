@@ -13,6 +13,9 @@ from .fusion import CoupledFusion, _sigmoid
 
 PathLike = Union[str, Path]
 
+# Shipped artifacts predate the `sklearn_version` metadata field; 1.3.x is verified to load them.
+_TRAINED_SKLEARN = "1.3.2"
+
 
 @dataclass
 class TabularFusion:
@@ -61,8 +64,11 @@ class TabularFusion:
         raise RuntimeError("HGB estimator not loaded; call load() from artifacts dir")
 
     def to_dict(self) -> Dict:
+        import sklearn
+
         return {
             "kind": self.kind,
+            "sklearn_version": sklearn.__version__,
             "feature_names": list(self.feature_names),
             "mean": None if self.mean is None else self.mean.tolist(),
             "scale": None if self.scale is None else self.scale.tolist(),
@@ -107,8 +113,24 @@ class TabularFusion:
             )
             if obj.kind == "hgb":
                 import joblib
+                import sklearn
 
-                obj._estimator = joblib.load(root / obj.hgb_path)
+                trained = d.get("sklearn_version") or _TRAINED_SKLEARN
+                if trained.split(".")[:2] != sklearn.__version__.split(".")[:2]:
+                    raise RuntimeError(
+                        f"scikit-learn {sklearn.__version__} is installed but the HGB model "
+                        f"was trained with {trained}; pickles are not portable across minor "
+                        f"versions. Run `pip install 'scikit-learn=={trained}'`."
+                    )
+                try:
+                    obj._estimator = joblib.load(root / obj.hgb_path)
+                except Exception as exc:  # pickle/version incompatibilities
+                    raise RuntimeError(
+                        f"Failed to load {root / obj.hgb_path} with scikit-learn "
+                        f"{sklearn.__version__}; the model was trained with "
+                        f"scikit-learn {trained}. Install a compatible version, "
+                        f"e.g. `pip install 'scikit-learn=={trained}'`."
+                    ) from exc
             return obj
         # fallback: classic CoupledFusion
         fuse = CoupledFusion.load(root / "coupled_fusion.json")

@@ -6,7 +6,7 @@ fractional (Kabat-ish) heuristics — good enough for triage, not numbering.
 from __future__ import annotations
 
 import re
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, Optional, Tuple
 
 import numpy as np
 
@@ -104,7 +104,7 @@ def _pi(seq: str) -> float:
         return float(np.clip(7.0 + 0.5 * (pos - neg), 3.0, 11.0))
     try:
         return float(ProteinAnalysis(seq).isoelectric_point())
-    except Exception:
+    except (ValueError, KeyError, ZeroDivisionError):
         return 7.0
 
 

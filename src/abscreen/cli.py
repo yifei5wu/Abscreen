@@ -4,11 +4,21 @@ from pathlib import Path
 _DEFAULT_CONFIG = str(Path(__file__).resolve().parents[2] / "configs" / "default.yaml")
 
 
+def _version() -> str:
+    from importlib.metadata import PackageNotFoundError, version
+
+    try:
+        return version("abscreen")
+    except PackageNotFoundError:
+        return "unknown"
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="abscreen",
         description="Abscreen solubility / aggregation screening",
     )
+    parser.add_argument("--version", action="version", version=f"abscreen {_version()}")
     sub = parser.add_subparsers(dest="command", required=True)
 
     run = sub.add_parser("run", help="score sequences from fasta")
@@ -20,6 +30,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     run.add_argument("--out", required=True)
     run.add_argument(
+        "--mode",
         "-mode",
         dest="mode",
         default="esol",
@@ -43,7 +54,10 @@ def main() -> None:
         with open(args.config, "r", encoding="utf-8") as handle:
             cfg = yaml.safe_load(handle) or {}
         pipe = AbscreenPipeline(cfg, mode=mode)
-        rows = pipe.score_fasta(args.fasta)
+        try:
+            rows = pipe.score_fasta(args.fasta)
+        except (OSError, ValueError, RuntimeError) as exc:
+            parser.exit(1, f"abscreen: error: {exc}\n")
         outputs = pipe.export(rows, args.out)
         for row in rows:
             line = (

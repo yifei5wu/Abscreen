@@ -5,7 +5,7 @@ import json
 import math
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Sequence, Union
+from typing import Dict, Optional, Union
 
 import numpy as np
 
@@ -45,7 +45,7 @@ def _isoelectric_point(seq: str) -> float:
         return 7.0
     try:
         return float(ProteinAnalysis(seq).isoelectric_point())
-    except Exception:
+    except (ValueError, KeyError, ZeroDivisionError):
         return 7.0
 
 

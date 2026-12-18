@@ -7,8 +7,7 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
-from .constants import AROMATIC, HYDROPHOBIC, NEGATIVE, POSITIVE
-from .encoder import EncodedSequence, clean_sequence, window_mean
+from .encoder import EncodedSequence, window_mean
 
 # N-glycosylation sequon N-X-[ST] (X != P)
 _NGLYC = re.compile(r"N[^P][ST]")
