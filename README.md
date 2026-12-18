@@ -12,16 +12,18 @@ python -m pip install -e .
 
 Dependencies: `biopython`, `numpy`, `pandas`, `pyyaml`, `scikit-learn`, `joblib`
 
+> The shipped `artifacts/ab/fusion_hgb.joblib` is a pickle that only loads with scikit-learn 1.3.x, so `pyproject.toml` pins `scikit-learn>=1.3,<1.4` (with `numpy<2`, `pandas<2.3`).
+
 ## Usage
 
-Choose a model with `-mode` (case-insensitive):
+Choose a model with `--mode` (`-mode` still works) (case-insensitive):
 
 - `esol`: general solubility model (default)
 - `ab`: antibody / Fv developability model (enables VH/VL sequence features)
 
 ```bash
-abscreen run --fasta examples/sample.fasta --out /tmp/abscreen_out -mode esol
-abscreen run --fasta examples/sample.fasta --out /tmp/abscreen_out -mode ab
+abscreen run --fasta examples/sample.fasta --out /tmp/abscreen_out --mode esol
+abscreen run --fasta examples/sample.fasta --out /tmp/abscreen_out --mode ab
 ```
 
 ```python
@@ -85,7 +87,7 @@ Deploy two independent weight sets: use `esol` for general sequences and `ab` fo
 
 ## Notice
 
-This method has not undergo more rigorous testing thus is not recommonded to direct use
+This method has not undergone rigorous testing and is not recommended for direct use in decision-making.
 
 2210240103@csu.edu.cn
 

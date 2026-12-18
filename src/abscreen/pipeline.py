@@ -4,7 +4,7 @@ from __future__ import annotations
 import csv
 import json
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
 
 import numpy as np
 import yaml
@@ -215,8 +215,24 @@ class AbscreenPipeline:
             )
         return results
 
+    def score_sequences(
+        self, sequences: Sequence[str], ids: Optional[Sequence[str]] = None
+    ) -> List[ScoreResult]:
+        """Score raw amino-acid strings; ids default to ``seq_1``, ``seq_2``, ..."""
+        if ids is not None and len(ids) != len(sequences):
+            raise ValueError("ids and sequences must have the same length")
+        names = list(ids) if ids is not None else [f"seq_{i + 1}" for i in range(len(sequences))]
+        records = [SequenceRecord(n, str(q).strip().upper()) for n, q in zip(names, sequences)]
+        return self.score_records(records)
+
     def score_fasta(self, fasta_path: str) -> List[ScoreResult]:
-        return self.score_records(_read_fasta(fasta_path))
+        records = _read_fasta(fasta_path)
+        if not records:
+            raise ValueError(f"No FASTA records found in {fasta_path}")
+        empty = [r.sequence_id for r in records if not r.sequence]
+        if empty:
+            raise ValueError(f"Empty sequence for record(s): {', '.join(empty)}")
+        return self.score_records(records)
 
     def export(self, rows: List[ScoreResult], outdir: str) -> Dict[str, str]:
         out = Path(outdir)

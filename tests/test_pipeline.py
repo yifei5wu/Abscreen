@@ -39,3 +39,32 @@ def test_pipeline_scores_sample_fasta(tmp_path: Path):
     assert (outdir / "results.json").exists()
     assert (outdir / "report.md").exists()
     assert outputs["report"].endswith("report.md")
+
+
+def test_golden_scores_regression():
+    """Fails if model weights, features or dependencies change scores unexpectedly."""
+    import json
+
+    root = Path(__file__).resolve().parents[1]
+    golden = json.loads((root / "tests" / "data" / "golden_scores.json").read_text())
+    for mode, expected in golden.items():
+        pipe = AbscreenPipeline.from_yaml(str(root / "configs" / "default.yaml"), mode=mode)
+        for row in pipe.score_fasta(str(root / "examples" / "sample.fasta")):
+            exp = expected[row.sequence_id]
+            assert abs(row.abscreen_score - exp["abscreen_score"]) < 1e-4
+            assert abs(row.aggregation_risk_score - exp["aggregation_risk_score"]) < 1e-4
+
+
+def test_score_sequences_and_input_validation(tmp_path: Path):
+    import pytest
+
+    root = Path(__file__).resolve().parents[1]
+    pipe = AbscreenPipeline.from_yaml(str(root / "configs" / "default.yaml"))
+    rows = pipe.score_sequences(["MKTAYIAKQRQISFVKSHFSRQLEERLGLIEVQ"])
+    assert rows[0].sequence_id == "seq_1"
+    with pytest.raises(ValueError):
+        pipe.score_sequences(["MKT"], ids=["a", "b"])
+    empty = tmp_path / "empty.fasta"
+    empty.write_text("")
+    with pytest.raises(ValueError):
+        pipe.score_fasta(str(empty))
